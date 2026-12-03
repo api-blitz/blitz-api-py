@@ -24,6 +24,7 @@ from .resources import (
     FeedbackResource,
     IdentityResource,
     JobsResource,
+    PrivacyResource,
     SearchResource,
     UtilsResource,
 )
@@ -138,7 +139,9 @@ class BlitzAPI(BaseClient):
             if response.is_success:
                 result = self._parse_model(response, cast_to)
                 if isinstance(result, BasePage):
-                    result._bind(self, method, path, json_body, timeout)
+                    # A GET page carries its paging keys in the query string, so bind those.
+                    request_args = query_params if method == "GET" else json_body
+                    result._bind(self, method, path, request_args, timeout)
                 return result
 
             if self._should_retry(response.status_code) and attempt < self.max_retries:
@@ -199,3 +202,7 @@ class BlitzAPI(BaseClient):
     @cached_property
     def identity(self) -> IdentityResource:
         return IdentityResource(self)
+
+    @cached_property
+    def privacy(self) -> PrivacyResource:
+        return PrivacyResource(self)

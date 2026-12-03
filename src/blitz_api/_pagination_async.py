@@ -81,13 +81,16 @@ class AsyncPaginator(BasePage, Generic[ItemT]):
         return await self._fetch_next()
 
     async def _fetch_next(self) -> Self:
+        # A GET (``privacy.opt_outs``) sends the paging keys as query parameters.
+        is_get = self._method == "GET"
         return cast(
             "Self",
             await self._client._request(
                 self._method,
                 self._path,
-                body=self._next_body(),
+                body=None if is_get else self._next_body(),
                 cast_to=type(self),
+                params=self._next_body() if is_get else None,
                 timeout=self._timeout,
             ),
         )

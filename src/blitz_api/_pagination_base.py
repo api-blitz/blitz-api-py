@@ -28,6 +28,7 @@ class BasePage(BlitzResponse):
     _client: Any = PrivateAttr(default=None)
     _method: str = PrivateAttr(default="POST")
     _path: str = PrivateAttr(default="")
+    # The request body that fetched this page, or its query parameters on a GET.
     _body: dict[str, Any] = PrivateAttr(default_factory=dict)
     # The per-call timeout override the first page was fetched with, so every
     # subsequent auto-paged request honours it too. ``Any`` (rather than

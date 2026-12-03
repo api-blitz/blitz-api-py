@@ -82,6 +82,7 @@ from .identity import (
     PersonMatchResponse,
 )
 from .jobs import Job
+from .privacy import OptOut
 from .search import (
     WaterfallIcpMatch,
     WaterfallIcpResponse,
@@ -181,6 +182,8 @@ __all__ = [
     "MatchPastExperience",
     "CompanyMatch",
     "CompanyMatchResponse",
+    # privacy (paginated results return the page classes exported from `blitz_api`)
+    "OptOut",
     # enrichment
     "PersonEnrichmentResponse",
     "EmailMatch",
