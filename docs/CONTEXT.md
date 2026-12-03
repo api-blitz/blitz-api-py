@@ -53,7 +53,7 @@ Distribution name: **`blitz-api-py`** (PyPI). Import name: **`blitz_api`**.
   non-retried `APIStatusError`s (`err.body["errors"]` holds the field list), and 503 retries
   as a `ServerError`.
 
-### Endpoint → method → response model (all 24)
+### Endpoint → method → response model (all 25)
 
 | HTTP | Path | SDK method | Response model |
 | --- | --- | --- | --- |
@@ -81,6 +81,7 @@ Distribution name: **`blitz-api-py`** (PyPI). Import name: **`blitz_api`**.
 | POST | `/v2/feedback` | `feedback.send()` | `FeedbackResponse` |
 | POST | `/v2/identity/person-match` | `identity.person_match()` | `PersonMatchResponse` |
 | POST | `/v2/identity/company-match` | `identity.company_match()` | `CompanyMatchResponse` |
+| GET | `/v2/privacy/opt-outs` | `privacy.opt_outs()` | `CursorPage[OptOut]` |
 
 ### How to re-derive the API surface (IMPORTANT)
 
@@ -172,6 +173,7 @@ src/blitz_api/
     feedback.py      FeedbackResponse (a plain BlitzModel: the spec gives it no fair_usage)
     identity.py      PersonMatchResponse / CompanyMatchResponse + PersonMatch, CompanyMatch,
                      MatchPastExperience
+    privacy.py       OptOut (privacy.opt_outs is paginated, so it returns the page class below)
     __init__.py      Re-exports the public type surface (grouped).
   _pagination_base.py   BasePage — shared pagination state/context + _bind (no async).
   _pagination_async.py  AsyncPaginator/AsyncCursorPage/AsyncPageNumberPage. HAND-WRITTEN SOURCE.
@@ -287,7 +289,8 @@ Internal decisions worth preserving:
   every person-returning endpoint, not just `search.people`, and `HQ.postcode`/`street`
   are returned by nothing — see §7.)
 - **Pagination uses auto-paging page objects** (see §11 decision log). Cursor-based
-  endpoints (`people`/`companies`, `jobs.*`, both TAM builders) return `CursorPage[T]`; the
+  endpoints (`people`/`companies`, `jobs.*`, both TAM builders, `privacy.opt_outs`) return
+  `CursorPage[T]`; the
   page-based `employee_finder` returns `PageNumberPage[Person]` (`Async*` twins for the
   async client).
   Iterating a page transparently fetches the next one; `.auto_paging_iter(max_items=)`,
@@ -1147,3 +1150,18 @@ the history rather than re-litigating it.
   server's `422` stays the one source of truth. The other 2026-11-27 entries need no SDK change:
   the TAM fix (the last page now returns a `None` cursor) only makes the cursor page stop one
   request earlier, the refund change is server side, and the MCP change is outside the SDK.
+- **2026-12-03** — Added `privacy.opt_outs()` (`GET /v2/privacy/opt-outs`, changelog
+  2026-12-03), in a new `client.privacy` namespace for the spec's `Privacy` tag
+  (`resources/_async/privacy.py`, sync generated; `gen_sync.py` gained the pair). The method
+  name is the last path segment, same name in `blitz-api-js`. It lists the people the account
+  received who asked to have their data deleted or not sold or shared, removed in the last
+  90 days, newest first. 0 records; every API key can call it. **Request:** query parameters
+  `max_results` (1–100, default 50) and `cursor` (up to 1,000 characters). **It is the first
+  paginated GET:** `_request` now binds a GET page to its query parameters instead of its
+  (empty) body, and `_fetch_next` sends `_next_body()` as `params` on a GET, so the cursor
+  guard and the walk are unchanged. **Response:** `CursorPage[OptOut]`; `OptOut` has `id`,
+  `requested_at` (`YYYY-MM-DD`), `action` (the spec's const `delete_and_suppress`, a loose
+  `str` like `ChangelogEntry.type`), and `linkedin_urls`, `email_hashes`, `phone_hashes`
+  (`BlitzList[str]`). The spec's `200` schema has no `fair_usage` and no `total_results`, so
+  `page.fair_usage` and `page.total_results` stay `None`. One live call returned an empty
+  page; the fixtures use the spec's property examples (fictitious values).

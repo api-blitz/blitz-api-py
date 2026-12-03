@@ -25,6 +25,7 @@ from blitz_api.types import (
     KeyInfo,
     LinkedinToDomainResponse,
     MxRecord,
+    OptOut,
     Person,
     PersonEnrichmentResponse,
     PersonMatchResponse,
@@ -86,6 +87,23 @@ def test_fair_usage_parses_on_a_page() -> None:
     page = CursorPage[Person].model_validate(data.PEOPLE_SEARCH)
     assert page.fair_usage is not None
     assert page.fair_usage.records_used == 3
+
+
+def test_opt_outs_page_parses_without_fair_usage() -> None:
+    # The spec's 200 schema for /v2/privacy/opt-outs has no fair_usage block.
+    page = CursorPage[OptOut].model_validate(data.OPT_OUTS)
+    [opt_out] = page.results
+    assert opt_out.action == "delete_and_suppress"
+    assert opt_out.requested_at == "2026-11-06"
+    assert opt_out.email_hashes == [
+        "86e0b9e56c17cc4d12387e1949b85053fbe73bc3ce5a1188713a9d300cc6133d"
+    ]
+    assert page.cursor is None
+    assert page.fair_usage is None
+    # A missing or null list reads as [], like every other list.
+    sparse = OptOut.model_validate({"id": "x", "phone_hashes": None})
+    assert sparse.phone_hashes == []
+    assert sparse.linkedin_urls == []
 
 
 def test_feedback_response_has_no_fair_usage() -> None:

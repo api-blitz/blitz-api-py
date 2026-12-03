@@ -19,6 +19,7 @@ _JOBS_SEARCH = url("/v2/jobs/search")
 _JOBS_COMPANY = url("/v2/jobs/company")
 _TAM_BY_JOBS = url("/v2/company/tam-by-jobs")
 _TAM_BY_PEOPLE = url("/v2/company/tam-by-people")
+_OPT_OUTS = url("/v2/privacy/opt-outs")
 
 
 def _client() -> BlitzAPI:
@@ -277,6 +278,50 @@ def test_tam_by_people_streams_matches_across_pages(httpx_mock: HTTPXMock) -> No
     assert json.loads(requests[1].content)["cursor"] == "next-cursor"
     # The people filter is carried forward onto the next page.
     assert json.loads(requests[1].content)["people"] == {"min_per_company": 2}
+
+
+# --- cursor-based GET (privacy.opt_outs) -------------------------------------------
+
+
+def _opt_outs_page(ids: list[str], cursor: str | None) -> dict[str, Any]:
+    return {"results": [{"id": i} for i in ids], "cursor": cursor}
+
+
+def test_opt_outs_sends_paging_keys_as_query_parameters(httpx_mock: HTTPXMock) -> None:
+    httpx_mock.add_response(
+        url=f"{_OPT_OUTS}?max_results=2", method="GET", json=_opt_outs_page(["o1", "o2"], "oo2")
+    )
+    httpx_mock.add_response(
+        url=f"{_OPT_OUTS}?max_results=2&cursor=oo2",
+        method="GET",
+        json=_opt_outs_page(["o3"], None),
+    )
+
+    ids = [o.id for o in _client().privacy.opt_outs(max_results=2)]
+
+    assert ids == ["o1", "o2", "o3"]
+    requests = httpx_mock.get_requests()
+    assert len(requests) == 2
+    assert all(r.method == "GET" and r.content == b"" for r in requests)
+    assert requests[1].url.params["cursor"] == "oo2"
+
+
+async def test_async_opt_outs_sends_paging_keys_as_query_parameters(
+    httpx_mock: HTTPXMock,
+) -> None:
+    httpx_mock.add_response(
+        url=f"{_OPT_OUTS}?cursor=start", method="GET", json=_opt_outs_page(["o1"], "oo2")
+    )
+    httpx_mock.add_response(
+        url=f"{_OPT_OUTS}?cursor=oo2", method="GET", json=_opt_outs_page(["o2"], None)
+    )
+
+    async with AsyncBlitzAPI(api_key=TEST_KEY, rate_limit_rps=None) as client:
+        page = await client.privacy.opt_outs(cursor="start")
+        ids = [o.id async for o in page]
+
+    assert ids == ["o1", "o2"]
+    assert all(r.content == b"" for r in httpx_mock.get_requests())
 
 
 # --- page-number-based (employee_finder) -------------------------------------------

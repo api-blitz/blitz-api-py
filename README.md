@@ -191,7 +191,7 @@ always call the API from your backend.
 
 ## Endpoints
 
-All methods are grouped into nine namespaces:
+All methods are grouped into ten namespaces:
 
 | Namespace | Methods |
 | --- | --- |
@@ -204,6 +204,7 @@ All methods are grouped into nine namespaces:
 | `client.changelog` | `list()` |
 | `client.feedback` | `send()` |
 | `client.identity` | `person_match()`, `company_match()` |
+| `client.privacy` | `opt_outs()` |
 
 Every method returns a typed Pydantic model (see `blitz_api.types`). Enum-backed
 filter fields (e.g. `Industry`, `JobLevel`, `Continent`) accept either an enum
@@ -405,12 +406,35 @@ for c in company.candidates:
     print(c.name, c.domain, c.confidence)
 ```
 
+### Privacy opt-outs
+
+`client.privacy.opt_outs` lists the people your account received who asked to have their
+data deleted or not sold or shared, and who were removed in the last 90 days, newest first
+(0 records; every API key can call it). Each opt-out has a stable `id`, `requested_at`
+(`YYYY-MM-DD`), `action` (`delete_and_suppress`: delete the data you received and add these
+identifiers to your suppression list), and only the values your account received:
+`linkedin_urls` as they are, `email_hashes` and `phone_hashes` as SHA-256 in lower-case hex.
+Hash an email trimmed and in lower case, and a phone in E.164 (`+` and digits), to match
+your own contacts. It is cursor-paginated, and `max_results` is 1 to 100 per page
+(default 50):
+
+```python
+import hashlib
+
+def sha256(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+opted_out = {h for o in client.privacy.opt_outs() for h in o.email_hashes}
+remove = sha256(" Jane.Doe@Example.com ".strip().lower()) in opted_out
+```
+
 ## Usage & rate limit (`fair_usage`)
 
 Every `/v2` response carries a `fair_usage` block: what the call cost, what's left on
 the plan, your rate-limit headroom, and a request id to quote to support. It's on every
 response model and on every page, so you can meter a long run without extra `key_info()`
-calls. `feedback.send()` is the one `/v2` method whose response has no `fair_usage`.
+calls. `feedback.send()` and the `privacy.opt_outs()` pages are the `/v2` responses without
+`fair_usage` (it is `None` there).
 
 ```python
 result = client.enrichment.email(person_linkedin_url="https://www.linkedin.com/in/example")

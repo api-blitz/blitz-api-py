@@ -22,6 +22,7 @@ from .resources import (
     AsyncFeedbackResource,
     AsyncIdentityResource,
     AsyncJobsResource,
+    AsyncPrivacyResource,
     AsyncSearchResource,
     AsyncUtilsResource,
 )
@@ -136,7 +137,9 @@ class AsyncBlitzAPI(BaseClient):
             if response.is_success:
                 result = self._parse_model(response, cast_to)
                 if isinstance(result, BasePage):
-                    result._bind(self, method, path, json_body, timeout)
+                    # A GET page carries its paging keys in the query string, so bind those.
+                    request_args = query_params if method == "GET" else json_body
+                    result._bind(self, method, path, request_args, timeout)
                 return result
 
             if self._should_retry(response.status_code) and attempt < self.max_retries:
@@ -197,3 +200,7 @@ class AsyncBlitzAPI(BaseClient):
     @cached_property
     def identity(self) -> AsyncIdentityResource:
         return AsyncIdentityResource(self)
+
+    @cached_property
+    def privacy(self) -> AsyncPrivacyResource:
+        return AsyncPrivacyResource(self)
