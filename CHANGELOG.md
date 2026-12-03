@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.0](https://github.com/api-blitz/blitz-api-py/compare/v4.7.0...v4.8.0) (2026-12-03)
+
+
+### Features
+
+* add privacy.opt_outs for GET /v2/privacy/opt-outs ([#50](https://github.com/api-blitz/blitz-api-py/issues/50)) ([4607bdc](https://github.com/api-blitz/blitz-api-py/commit/4607bdc5b8e4febb680fb2413b671e7d569db558))
+
 ## [4.7.0](https://github.com/api-blitz/blitz-api-py/compare/v4.6.0...v4.7.0) (2026-11-27)
 
 
