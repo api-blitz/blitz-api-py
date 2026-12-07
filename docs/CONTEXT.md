@@ -1165,3 +1165,10 @@ the history rather than re-litigating it.
   (`BlitzList[str]`). The spec's `200` schema has no `fair_usage` and no `total_results`, so
   `page.fair_usage` and `page.total_results` stay `None`. One live call returned an empty
   page; the fixtures use the spec's property examples (fictitious values).
+- **2026-12-07** — Breaking: `OptOut` reads `emails` and `phones` in place of `email_hashes`
+  and `phone_hashes` (API change on `GET /v2/privacy/opt-outs`). The API now gives each value
+  the account received in clear: emails trimmed and in lower case, phones in E.164, or digits
+  only when a number was sent without a country code. The hash fields are removed with no
+  alias: this is a breaking change, released as a major version. The
+  fixtures use the spec's new examples (`jane.doe@example.com`, `+33612345678`). Release as
+  `feat!`, same change as `blitz-api-js`.

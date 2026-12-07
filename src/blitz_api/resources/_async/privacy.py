@@ -29,9 +29,9 @@ class AsyncPrivacyResource:
 
         These are the people who asked to have their data deleted or not sold or shared,
         and who were removed in the last 90 days. Each opt-out gives only the values your
-        account received: LinkedIn URLs as they are, emails and phones as SHA-256 hashes.
-        Hash your own contacts the same way to match them. Costs 0 records, and every API
-        key can call it.
+        account received, as plain values: LinkedIn URLs as they are, emails trimmed and in
+        lower case, phones in E.164. Put your own contacts in the same form to match them.
+        Costs 0 records, and every API key can call it.
 
         Cursor-paginated: auto-paginates over every :class:`OptOut` when the result is
         iterated; use ``.iter_pages()`` or the ``cursor=`` arg for manual control. The page
