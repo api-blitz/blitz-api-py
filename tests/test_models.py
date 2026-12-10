@@ -95,14 +95,16 @@ def test_opt_outs_page_parses_without_fair_usage() -> None:
     [opt_out] = page.results
     assert opt_out.action == "delete_and_suppress"
     assert opt_out.requested_at == "2026-11-06"
-    assert opt_out.email_hashes == [
-        "86e0b9e56c17cc4d12387e1949b85053fbe73bc3ce5a1188713a9d300cc6133d"
-    ]
+    assert opt_out.emails == ["jane.doe@example.com"]
+    assert opt_out.phones == ["+33612345678"]
     assert page.cursor is None
     assert page.fair_usage is None
+    assert "email_hashes" not in OptOut.model_fields
+    assert "phone_hashes" not in OptOut.model_fields
     # A missing or null list reads as [], like every other list.
-    sparse = OptOut.model_validate({"id": "x", "phone_hashes": None})
-    assert sparse.phone_hashes == []
+    sparse = OptOut.model_validate({"id": "x", "phones": None})
+    assert sparse.phones == []
+    assert sparse.emails == []
     assert sparse.linkedin_urls == []
 
 

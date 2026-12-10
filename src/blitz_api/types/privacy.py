@@ -12,10 +12,9 @@ __all__ = [
 class OptOut(BlitzModel):
     """A person your account received who asked to have their data deleted or not sold or shared.
 
-    Only the values your account received are listed. Emails and phones come only as SHA-256
-    hashes (lower-case hex): an email is trimmed and put in lower case before hashing, a phone
-    is written in E.164 (``+`` and digits only), or as digits only when it was sent without a
-    country code.
+    Only the values your account received are listed, as plain values: an email is trimmed and
+    in lower case, a phone is in E.164 (``+`` and digits only), or digits only when it was sent
+    without a country code.
     """
 
     #: The id of this opt-out, the same on every call. Store it to skip opt-outs you applied.
@@ -28,7 +27,8 @@ class OptOut(BlitzModel):
     action: str | None = None
     #: The person's LinkedIn profile URLs that your account received.
     linkedin_urls: BlitzList[str] = []
-    #: SHA-256 (lower-case hex) of each email your account received.
-    email_hashes: BlitzList[str] = []
-    #: SHA-256 (lower-case hex) of each phone your account received.
-    phone_hashes: BlitzList[str] = []
+    #: Each email your account received, trimmed and in lower case.
+    emails: BlitzList[str] = []
+    #: Each phone your account received, in E.164 (``+``, country code, number). A number sent
+    #: without a country code comes as digits only, as it was sent.
+    phones: BlitzList[str] = []

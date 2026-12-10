@@ -412,20 +412,17 @@ for c in company.candidates:
 data deleted or not sold or shared, and who were removed in the last 90 days, newest first
 (0 records; every API key can call it). Each opt-out has a stable `id`, `requested_at`
 (`YYYY-MM-DD`), `action` (`delete_and_suppress`: delete the data you received and add these
-identifiers to your suppression list), and only the values your account received:
-`linkedin_urls` as they are, `email_hashes` and `phone_hashes` as SHA-256 in lower-case hex.
-Hash an email trimmed and in lower case, and a phone in E.164 (`+` and digits), to match
-your own contacts. It is cursor-paginated, and `max_results` is 1 to 100 per page
-(default 50):
+identifiers to your suppression list), and only the values your account received, as
+plain values: `linkedin_urls` as they are, `emails` trimmed and in lower case, `phones` in
+E.164 (`+`, country code, number). Put an email trimmed and in lower case, and a phone in
+E.164, to match your own contacts. It is cursor-paginated, and `max_results` is 1 to 100
+per page (default 50):
 
 ```python
-import hashlib
-
-def sha256(value: str) -> str:
-    return hashlib.sha256(value.encode()).hexdigest()
-
-opted_out = {h for o in client.privacy.opt_outs() for h in o.email_hashes}
-remove = sha256(" Jane.Doe@Example.com ".strip().lower()) in opted_out
+opted_out: set[str] = set()
+for o in client.privacy.opt_outs():
+    opted_out.update(o.emails, o.phones)
+remove = " Jane.Doe@Example.com ".strip().lower() in opted_out
 ```
 
 ## Usage & rate limit (`fair_usage`)
