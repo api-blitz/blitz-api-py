@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.0.0](https://github.com/api-blitz/blitz-api-py/compare/v4.8.0...v5.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* OptOut.email_hashes and OptOut.phone_hashes are removed. Read OptOut.emails and OptOut.phones, and match your contacts on the clear values.
+
+### Features
+
+* opt-outs give emails and phones in clear, not hashes ([b773b3a](https://github.com/api-blitz/blitz-api-py/commit/b773b3a1d89e5618103464a94020bbecb5b38da6))
+
 ## [4.8.0](https://github.com/api-blitz/blitz-api-py/compare/v4.7.0...v4.8.0) (2026-12-03)
 
 
