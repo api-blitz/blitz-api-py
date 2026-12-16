@@ -24,6 +24,7 @@ from .resources import (
     AsyncJobsResource,
     AsyncPrivacyResource,
     AsyncSearchResource,
+    AsyncSignalResource,
     AsyncUtilsResource,
 )
 
@@ -204,3 +205,7 @@ class AsyncBlitzAPI(BaseClient):
     @cached_property
     def privacy(self) -> AsyncPrivacyResource:
         return AsyncPrivacyResource(self)
+
+    @cached_property
+    def signal(self) -> AsyncSignalResource:
+        return AsyncSignalResource(self)

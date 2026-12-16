@@ -15,6 +15,7 @@ from ._async.identity import AsyncIdentityResource
 from ._async.jobs import AsyncJobsResource
 from ._async.privacy import AsyncPrivacyResource
 from ._async.search import AsyncSearchResource
+from ._async.signal import AsyncSignalResource
 from ._async.utils import AsyncUtilsResource
 from ._sync.account import AccountResource
 from ._sync.changelog import ChangelogResource
@@ -25,6 +26,7 @@ from ._sync.identity import IdentityResource
 from ._sync.jobs import JobsResource
 from ._sync.privacy import PrivacyResource
 from ._sync.search import SearchResource
+from ._sync.signal import SignalResource
 from ._sync.utils import UtilsResource
 
 __all__ = [
@@ -48,4 +50,6 @@ __all__ = [
     "AsyncIdentityResource",
     "PrivacyResource",
     "AsyncPrivacyResource",
+    "SignalResource",
+    "AsyncSignalResource",
 ]

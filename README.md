@@ -191,7 +191,7 @@ always call the API from your backend.
 
 ## Endpoints
 
-All methods are grouped into ten namespaces:
+All methods are grouped into eleven namespaces:
 
 | Namespace | Methods |
 | --- | --- |
@@ -205,6 +205,7 @@ All methods are grouped into ten namespaces:
 | `client.feedback` | `send()` |
 | `client.identity` | `person_match()`, `company_match()` |
 | `client.privacy` | `opt_outs()` |
+| `client.signal` | `employee_growth()`, `employee_growth_by_job_title()`, `job_posting_growth()`, `job_posting_growth_by_job_title()` |
 
 Every method returns a typed Pydantic model (see `blitz_api.types`). Enum-backed
 filter fields (e.g. `Industry`, `JobLevel`, `Continent`) accept either an enum
@@ -423,6 +424,39 @@ opted_out: set[str] = set()
 for o in client.privacy.opt_outs():
     opted_out.update(o.emails, o.phones)
 remove = " Jane.Doe@Example.com ".strip().lower() in opted_out
+```
+
+### Employee and job posting growth
+
+The four `client.signal` methods count, month by month for 12 months, the employees of a
+company (`employee_growth`, `employee_growth_by_job_title`) or the jobs it posted
+(`job_posting_growth`, `job_posting_growth_by_job_title`). Each takes a
+`company_linkedin_url` and returns `months`, one `GrowthMonth` (`month`, `count`) per month
+(`month` is `YYYY-MM`). The employee counts are taken on the last day of each of the 12
+months that end two months ago; the job posting counts cover the last 12 months, the current
+month up to today. `employee_growth` filters by `job_function` (default `All`) and
+`country_code` (where the people live, default `World`), `job_posting_growth` by
+`country_code` (the job location). The two `_by_job_title` methods take `job_titles` (1 to
+50 phrases: `[Head of Sales]` matches the whole title exactly, `"Head of Sales"` the words
+side by side) and `country_codes` (default `["World"]`). 1 record when at least one month is
+above zero; an unknown company gives `found=False` with no months, for 0 records:
+
+```python
+headcount = client.signal.employee_growth(
+    company_linkedin_url="https://www.linkedin.com/company/openai",
+    job_function="Engineering",
+    country_code="US",
+)
+for m in headcount.months:
+    print(m.month, m.count)
+
+postings = client.signal.job_posting_growth_by_job_title(
+    company_linkedin_url="https://www.linkedin.com/company/openai",
+    job_titles=["Software Engineer", "[Head of Sales]"],
+    country_codes=["US", "FR"],
+)
+if postings.found:
+    print([m.count for m in postings.months])
 ```
 
 ## Usage & rate limit (`fair_usage`)

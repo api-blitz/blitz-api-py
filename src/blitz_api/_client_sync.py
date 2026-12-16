@@ -26,6 +26,7 @@ from .resources import (
     JobsResource,
     PrivacyResource,
     SearchResource,
+    SignalResource,
     UtilsResource,
 )
 
@@ -206,3 +207,7 @@ class BlitzAPI(BaseClient):
     @cached_property
     def privacy(self) -> PrivacyResource:
         return PrivacyResource(self)
+
+    @cached_property
+    def signal(self) -> SignalResource:
+        return SignalResource(self)
