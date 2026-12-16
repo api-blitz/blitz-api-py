@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.1.0](https://github.com/api-blitz/blitz-api-py/compare/v5.0.0...v5.1.0) (2026-12-16)
+
+
+### Features
+
+* add client.signal for employee and job posting growth ([cb2843a](https://github.com/api-blitz/blitz-api-py/commit/cb2843afc91119efef4d81dfedc565d319fbdbac))
+* add client.signal for employee and job posting growth ([46fe776](https://github.com/api-blitz/blitz-api-py/commit/46fe776130cd9173b1eeaf0d996893c7d5291899))
+
 ## [5.0.0](https://github.com/api-blitz/blitz-api-py/compare/v4.8.0...v5.0.0) (2026-12-10)
 
 
