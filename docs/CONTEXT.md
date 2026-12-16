@@ -48,12 +48,12 @@ Distribution name: **`blitz-api-py`** (PyPI). Import name: **`blitz_api`**.
   three problems, `errors` lists up to 20, each with its full field path · 423 account
   locked (`{blocked: true, message}`) · 429 rate limited (the SDK waits `Retry-After`, 1 s
   from the API; 60 s if absent, capped at 120 s) · 503 search temporarily unavailable on
-  the ten search, jobs, TAM and company-distribution endpoints (`{success: false, found: false, message}`, nothing
+  the fourteen search, jobs, TAM, company-distribution and Signals endpoints (`{success: false, found: false, message}`, nothing
   charged, retriable) · 5xx server error. No special-casing in the SDK: 422 and 423 are
   non-retried `APIStatusError`s (`err.body["errors"]` holds the field list), and 503 retries
   as a `ServerError`.
 
-### Endpoint → method → response model (all 25)
+### Endpoint → method → response model (all 29)
 
 | HTTP | Path | SDK method | Response model |
 | --- | --- | --- | --- |
@@ -82,6 +82,10 @@ Distribution name: **`blitz-api-py`** (PyPI). Import name: **`blitz_api`**.
 | POST | `/v2/identity/person-match` | `identity.person_match()` | `PersonMatchResponse` |
 | POST | `/v2/identity/company-match` | `identity.company_match()` | `CompanyMatchResponse` |
 | GET | `/v2/privacy/opt-outs` | `privacy.opt_outs()` | `CursorPage[OptOut]` |
+| POST | `/v2/signal/company-employee-growth` | `signal.employee_growth()` | `EmployeeGrowthResponse` |
+| POST | `/v2/signal/company-employee-growth-by-job-title` | `signal.employee_growth_by_job_title()` | `EmployeeGrowthByJobTitleResponse` |
+| POST | `/v2/signal/company-job-posting-growth` | `signal.job_posting_growth()` | `JobPostingGrowthResponse` |
+| POST | `/v2/signal/company-job-posting-growth-by-job-title` | `signal.job_posting_growth_by_job_title()` | `JobPostingGrowthByJobTitleResponse` |
 
 ### How to re-derive the API surface (IMPORTANT)
 
@@ -174,6 +178,8 @@ src/blitz_api/
     identity.py      PersonMatchResponse / CompanyMatchResponse + PersonMatch, CompanyMatch,
                      MatchPastExperience
     privacy.py       OptOut (privacy.opt_outs is paginated, so it returns the page class below)
+    signal.py        EmployeeGrowthResponse / EmployeeGrowthByJobTitleResponse /
+                     JobPostingGrowthResponse / JobPostingGrowthByJobTitleResponse + GrowthMonth
     __init__.py      Re-exports the public type surface (grouped).
   _pagination_base.py   BasePage — shared pagination state/context + _bind (no async).
   _pagination_async.py  AsyncPaginator/AsyncCursorPage/AsyncPageNumberPage. HAND-WRITTEN SOURCE.
@@ -1172,3 +1178,29 @@ the history rather than re-litigating it.
   alias: this is a breaking change, released as a major version. The
   fixtures use the spec's new examples (`jane.doe@example.com`, `+33612345678`). Release as
   `feat!`, same change as `blitz-api-js`.
+- **2026-12-16** — Added a `client.signal` namespace (the spec's `Signals` tag):
+  `employee_growth()` (`POST /v2/signal/company-employee-growth`),
+  `employee_growth_by_job_title()` (`POST /v2/signal/company-employee-growth-by-job-title`),
+  `job_posting_growth()` (`POST /v2/signal/company-job-posting-growth`) and
+  `job_posting_growth_by_job_title()` (`POST /v2/signal/company-job-posting-growth-by-job-title`)
+  (`resources/_async/signal.py`, sync generated; `gen_sync.py` gained the
+  `AsyncSignalResource` rename and the file pair). The namespace is the path group
+  (`/v2/signal`), and the method names drop the `company_` prefix of the path; same names in
+  `blitz-api-js`. **Requests:** keyword args, no
+  `TypedDict`, since the bodies have no nested filters (the §10 playbook, like
+  `identity.person_match`). `employee_growth` takes `company_linkedin_url`, `job_function`
+  with the server default `All` and `country_code` with the server default `World`;
+  `job_posting_growth` takes `company_linkedin_url` and `country_code`; the two
+  `_by_job_title` methods take `company_linkedin_url`, `job_titles` with 1 to 50 phrases and
+  `country_codes` with 1 to 50 codes and the server default `["World"]`. The spec closes the
+  four objects; the caps are documented, not enforced. The country codes stay plain strings:
+  the spec gives them no enum. `job_function` is the `JobFunction` enum plus `All`, so
+  `gen_enums.py` drops `All` (`NO_FILTER_VALUES`) before it compares the occurrences:
+  `JobFunction` keeps its 22 values, the divergence guard still covers the other values, and
+  `employee_growth` adds `Literal["All"]` to its `job_function` type by hand.
+  **Responses:** four `BlitzResponse` models with `found`, `company_linkedin_url`, the
+  filters as the API read them (`job_function` and `country_code`, or `job_titles` and
+  `country_codes`) and `months`, a `BlitzList` of the new `GrowthMonth` (`month` as
+  `YYYY-MM`, `count`). An unknown company gives `found=False` and no months; a known one gets
+  its 12 months, zeros included. Cost: 1 record when at least one month is above zero. No live
+  call was made; the models follow the spec of the four endpoints.

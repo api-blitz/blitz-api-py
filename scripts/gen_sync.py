@@ -48,6 +48,7 @@ REPLACEMENTS: dict[str, str] = {
     "AsyncFeedbackResource": "FeedbackResource",
     "AsyncIdentityResource": "IdentityResource",
     "AsyncPrivacyResource": "PrivacyResource",
+    "AsyncSignalResource": "SignalResource",
     "AsyncRateLimiter": "RateLimiter",
     "AsyncClient": "Client",
     "aclose": "close",
@@ -79,6 +80,7 @@ FILE_PAIRS: list[tuple[str, str]] = [
     ("resources/_async/feedback.py", "resources/_sync/feedback.py"),
     ("resources/_async/identity.py", "resources/_sync/identity.py"),
     ("resources/_async/privacy.py", "resources/_sync/privacy.py"),
+    ("resources/_async/signal.py", "resources/_sync/signal.py"),
     ("_rate_limit_async.py", "_rate_limit_sync.py"),
 ]
 

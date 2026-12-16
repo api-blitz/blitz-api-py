@@ -81,6 +81,15 @@ PROPERTY_TO_CLASS: dict[str, str] = {
     "provider": "MxProvider",
 }
 
+# Values that an endpoint adds to a mapped enum to turn its filter off. They are dropped
+# before the occurrences are compared, so they are not a divergence and never reach the
+# generated enum. ``job_function`` on ``/v2/signal/company-employee-growth`` takes ``All``
+# (every job function) on top of the ``JobFunction`` values; ``signal.employee_growth`` adds
+# ``"All"`` to its signature by hand.
+NO_FILTER_VALUES: dict[str, tuple[str, ...]] = {
+    "JobFunction": ("All",),
+}
+
 # OpenAPI/JSON-Schema keywords skipped when resolving an enum's owning property.
 STRUCTURAL: frozenset[str] = frozenset(
     {
@@ -229,6 +238,8 @@ def extract_enums(spec: object) -> dict[str, list[str]]:
             class_name = PROPERTY_TO_CLASS.get(owner) if owner is not None else None
             if class_name is not None:
                 values = dedupe_values([v for v in enum_val if isinstance(v, str)])
+                no_filter = NO_FILTER_VALUES.get(class_name, ())
+                values = [v for v in values if v not in no_filter]
                 prev = found.get(class_name)
                 if prev is None:
                     found[class_name] = _Occurrence(values=values, path=json_path)

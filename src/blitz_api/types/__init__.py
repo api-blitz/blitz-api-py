@@ -97,6 +97,13 @@ from .shared import (
     MxRecord,
     Person,
 )
+from .signal import (
+    EmployeeGrowthByJobTitleResponse,
+    EmployeeGrowthResponse,
+    GrowthMonth,
+    JobPostingGrowthByJobTitleResponse,
+    JobPostingGrowthResponse,
+)
 from .utils import (
     CurrentDateResponse,
 )
@@ -184,6 +191,12 @@ __all__ = [
     "CompanyMatchResponse",
     # privacy (paginated results return the page classes exported from `blitz_api`)
     "OptOut",
+    # signal
+    "GrowthMonth",
+    "EmployeeGrowthResponse",
+    "EmployeeGrowthByJobTitleResponse",
+    "JobPostingGrowthResponse",
+    "JobPostingGrowthByJobTitleResponse",
     # enrichment
     "PersonEnrichmentResponse",
     "EmailMatch",
