@@ -102,7 +102,9 @@ class AsyncSearchResource:
         ``job_title`` and ``job_description`` each take ``include`` / ``exclude`` lists of
         phrases. A title matches when it has every word of at least one ``include`` phrase;
         wrap a phrase in brackets (``"[Head of Sales]"``) to match the whole title exactly,
-        ignoring case and accents. A description matches when every word of a phrase appears
+        ignoring case and accents. Put words in double quotes inside a phrase
+        (``'"Head of Sales"'``) to match them side by side and in that order; this works in
+        both filters. A description matches when every word of a phrase appears
         in it, in any order (only its first 10,000 characters are searched); brackets give
         no exact match there. ``exclude`` drops a job that matches any phrase, and
         ``job_description["exclude"]`` never drops a job with no description.
@@ -110,11 +112,12 @@ class AsyncSearchResource:
         ``is_recent_hire=True`` keeps only people whose job started in the last 90 days (a
         job with no start date never matches).
 
-        Each list is capped at 50 entries, except ``job_description["exclude"]`` (20); a
-        longer one is a ``422``. ``country_code`` takes two-letter ISO 3166-1 codes in any
-        letter case (``UK`` is read as ``GB``; a value of any other length is a ``422``). It
-        defaults to ``["WORLD"]`` server-side: a list holding ``"WORLD"`` drops the country
-        filter. ``min_connections_count`` runs 0-500 (``0`` = no lower bound).
+        Each list is capped at 50 entries, except ``country_code`` (150) and
+        ``job_description["exclude"]`` (20); a longer one is a ``422``. ``country_code`` takes
+        two-letter ISO 3166-1 codes in any letter case (``UK`` is read as ``GB``; a value of
+        any other length is a ``422``). It defaults to ``["WORLD"]`` server-side: a list
+        holding ``"WORLD"`` drops the country filter. ``min_connections_count`` runs 0-500
+        (``0`` = no lower bound).
 
         Auto-paginates over every matching employee; use ``.iter_pages()`` or ``page=``
         for manual control.
@@ -164,7 +167,8 @@ class AsyncSearchResource:
         Each tier's ``location`` takes the same object as ``people.location`` on
         ``search.people`` (:class:`~blitz_api.types.PeopleLocationFilter`): a person must match
         every field you set, and leaving it out searches the whole world. Here each list takes
-        at most 10 values (a longer one is a ``422``).
+        at most 10 values, except the ``country_code`` lists, which take up to 150 codes (a
+        longer one is a ``422``).
         """
         body = {
             "company_linkedin_url": company_linkedin_url,

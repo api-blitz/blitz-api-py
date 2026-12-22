@@ -263,7 +263,8 @@ Where the flags go depends on the route, and the API rejects a flag in the wrong
 never drops a record with no value on file, and a plain list is still accepted and read as
 `include`. A country code has two letters, in any letter case, and `UK` is read as `GB`. A
 value of any other length is a `422`, except `WORLD` in the codes to keep, which means every
-country.
+country. A country code list takes up to 150 codes; the other filter lists take up to 50
+entries, and 10 in the `location` of a waterfall tier.
 
 ```python
 # People in Europe, outside France and Germany, whose job description mentions outbound.
@@ -289,6 +290,11 @@ against the description of the job (`include` up to 50 phrases, `exclude` up to 
 at the company, the same job as `job_level`, `job_function` and `is_recent_hire`. Wrap a
 `job_title` phrase in `[brackets]` to match the whole title exactly; `job_description` has
 no exact match. Each list takes up to 50 phrases (`job_description["exclude"]`: 20).
+
+Put words in double quotes inside a phrase, such as `'"Head of Sales"'`, to match them side
+by side and in that order. Words outside the quotes must still all match, in any order. This
+works in the job title, job description, education, city, state, company name, keywords and
+lead investor filters of the search, TAM and jobs methods.
 
 ```python
 # Sales leaders at one company whose job description mentions Salesforce, interns left out.
