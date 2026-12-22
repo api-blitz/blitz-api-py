@@ -463,7 +463,8 @@ in 4.0.0**; `tests/test_exceptions.py` pins its absence so it is not reintroduce
   from the first entry of `experiences` (the matched position on the searches) as
   `"<job title> | @<employer>"`.
 - **Search filter lists are capped at 50 entries** server-side (422 past that), except the
-  lists in a `waterfall_icp` tier's `location`, capped at 10 (2026-10-20); `cascade` itself
+  lists in a `waterfall_icp` tier's `location`, capped at 10 (2026-10-20), and the country
+  code lists, which take up to 150 codes on every endpoint (2026-12-21); `cascade` itself
   is capped at 10 tiers. A `RangeFilter` whose `min` exceeds its `max`
   is also a 422 as of 2026-09-16 (`max: 0` still means unbounded). Documented in
   `filters.py`, not enforced — the SDK doesn't pre-validate list lengths or range
@@ -1204,3 +1205,20 @@ the history rather than re-litigating it.
   `YYYY-MM`, `count`). An unknown company gives `found=False` and no months; a known one gets
   its 12 months, zeros included. Cost: 1 record when at least one month is above zero. No live
   call was made; the models follow the spec of the four endpoints.
+
+- **2026-12-22** — Synced the 2026-12-15 and 2026-12-21 changelog entries. Docstrings, README
+  and this file only: no type, model or enum changed, and `gen_enums.py --fetch` gave no
+  difference. **(1) Country code lists take up to 150 codes** (changelog 2026-12-21; before,
+  50, and 10 in a waterfall tier): `people.location.country_code`, `company.hq.country_code`,
+  `job.location.country_code`, and `country_code` on `search.employee_finder`, in `include`
+  and in `exclude`. The legacy plain list in a waterfall tier's `location` takes 150 too (live
+  calls: 150 codes pass, 151 give a `422` on `cascade[0].location.country_code.include`), and
+  the other lists of a tier keep their cap of 10. The `country_codes` of the two
+  `signal.*_by_job_title` methods keep 1 to 50. The caps stay documented, not enforced.
+  **(2) Double quotes match a phrase** (changelog 2026-12-15): words in double quotes inside a
+  filter value match side by side and in that order, and words outside the quotes must still
+  all match, in any order. It works in the job title, job description, education, city, state,
+  company name, keywords and lead investor filters; `[brackets]` keep their exact match where
+  they had it. The value stays a plain string, so no type changed. **Not added:** the eight
+  `POST /v2/enrichment/<name>/bulk` endpoints of the live spec are left out of the SDK on
+  purpose, at the API owner's request. Do not add them in a sync until the owner asks for them.

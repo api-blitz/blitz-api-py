@@ -8,7 +8,8 @@ a raw string, so power users are never blocked.
 All keys are optional unless noted; omit a filter to leave it unset. The search
 endpoints cap every filter list at **50 entries** (10 in a waterfall tier's ``location``,
 see :class:`CascadeTier`) — a longer list is rejected with a ``422``, so split a bigger
-inclusion/exclusion set across several requests.
+inclusion/exclusion set across several requests. The country code lists are the exception:
+they take up to **150** codes (since 2026-12-21), also in a waterfall tier.
 """
 
 from __future__ import annotations
@@ -50,7 +51,13 @@ WorkArrangementValue = WorkArrangement | str
 
 
 class KeywordFilter(TypedDict, total=False):
-    """Free-text include/exclude keyword filter."""
+    """Free-text include/exclude keyword filter.
+
+    All the words of a phrase must match, in any order. Put words in double quotes inside a
+    phrase (``'"Head of Sales"'``) to match them side by side and in that order; words outside
+    the quotes must still all match (since 2026-12-15). Double quotes work in the job title,
+    job description, education, city, state, company name, keywords and lead investor filters.
+    """
 
     include: list[str]
     exclude: list[str]
@@ -143,6 +150,9 @@ class CountryCodeFilter(TypedDict, total=False):
 
     ``include`` never matches a record with no country on file, and ``exclude`` never drops
     one.
+
+    Each list takes up to **150** codes (since 2026-12-21; before, 50, and 10 in a waterfall
+    tier). A longer list is rejected with a ``422``.
     """
 
     include: list[str]
@@ -238,7 +248,10 @@ class PeopleCompanyFilter(CompanyFilter, total=False):
 
 
 class PeopleJobTitleFilter(TypedDict, total=False):
-    """Job-title filter. Wrap a value in ``[brackets]`` for an exact match."""
+    """Job-title filter. Wrap a value in ``[brackets]`` to match the whole title exactly. Put
+    words in double quotes inside a value (``'"Head of Sales"'``) to match them side by side
+    and in that order, anywhere in the title.
+    """
 
     include_linkedin_headline: bool
     include: list[str]
@@ -267,7 +280,8 @@ class PeopleEducationFilter(KeywordFilter, total=False):
     ``start_year`` and ``end_year`` (graduation year) are :class:`RangeFilter` bounds with
     ``0`` meaning unset. They apply to the **same education entry** that ``include`` matches,
     so the school and the year are correlated rather than matched independently. An entry
-    with no such year never matches a bound.
+    with no such year never matches a bound. Put words in double quotes inside a phrase
+    (``'"Computer Science"'``) to match them side by side and in that order.
     """
 
     start_year: RangeFilter
@@ -297,9 +311,10 @@ class PeopleFilter(TypedDict, total=False):
     # Phrases matched against the description of a job. Every word of a phrase must appear,
     # in any order, and several phrases are OR-ed; only the first 10,000 characters of a
     # description are searched. It applies to the same job as the job title and company
-    # filters. ``[brackets]`` give no exact match here. ``exclude`` drops a job whose
-    # description has every word of a phrase, and never drops a job with no description.
-    # ``include`` takes up to 50 phrases, ``exclude`` up to 20.
+    # filters. ``[brackets]`` give no exact match here. Put words in double quotes inside a
+    # phrase (``'"outbound prospecting"'``) to match them side by side and in that order.
+    # ``exclude`` drops a job whose description has every word of a phrase, and never drops a
+    # job with no description. ``include`` takes up to 50 phrases, ``exclude`` up to 20.
     job_description: KeywordFilter
     job_function: list[JobFunctionValue]
     job_level: list[JobLevelValue]
@@ -346,14 +361,17 @@ class CascadeTier(TypedDict):
 
     Only ``include_title`` is required; the server defaults ``include_headline_search`` to
     ``False`` when omitted. The ``cascade`` list is capped at **10 tiers**, and each tier at
-    50 title phrases.
+    50 title phrases. Wrap a title phrase in ``[brackets]`` to match the whole title exactly,
+    or put words in double quotes inside it (``'"Head of Sales"'``) to match them side by side
+    and in that order, anywhere in the title.
 
     ``location`` takes the same object as ``people.location`` on ``search.people``
     (:class:`PeopleLocationFilter`): a person must match every field you set, and leaving it
-    out searches the whole world. Each list in it takes at most **10 values**; a longer list
-    is a ``422``. A plain list of country codes (``["US", "CA"]``) is the legacy form, still
-    accepted: it is read as ``country_code``, with the same 10-code cap, and a list holding
-    ``"WORLD"`` turns the location filter off.
+    out searches the whole world. Each list in it takes at most **10 values**, except the
+    ``country_code`` lists, which take up to **150** codes; a longer list is a ``422``. A
+    plain list of country codes (``["US", "CA"]``) is the legacy form, still accepted: it is
+    read as ``country_code``, with up to 150 codes, and a list holding ``"WORLD"`` turns the
+    location filter off.
 
     ``is_recent_hire``, ``include_active_jobs`` and ``include_past_jobs`` are per-tier keys,
     not arguments of ``search.waterfall_icp``: each tier can scope its own search, so a
@@ -407,7 +425,8 @@ class JobLocationFilter(TypedDict, total=False):
     """Location filter for a job posting (the job's location, not the company HQ)."""
 
     city: KeywordFilter
-    country_code: KeywordFilter  # Two-letter ISO 3166-1 codes, any case; ``UK`` reads as ``GB``.
+    # Two-letter ISO 3166-1 codes, any case; ``UK`` reads as ``GB``. Up to 150 codes per list.
+    country_code: KeywordFilter
 
 
 class DatePostedFilter(TypedDict):
@@ -421,6 +440,8 @@ class JobFilter(TypedDict, total=False):
 
     # Wrap a phrase in ``[brackets]`` (e.g. ``"[Head of Sales]"``) to match the whole title
     # exactly, ignoring case and accents; an unbracketed phrase is a tokenized full-text match.
+    # Put words in double quotes inside a phrase (``'"Director of Marketing"'``) to match them
+    # side by side and in that order; this also works in ``description`` and ``ai_keywords``.
     title: KeywordFilter
     description: KeywordFilter
     ai_keywords: KeywordFilter  # Broad theme search across title, description, taxonomies.
@@ -485,7 +506,8 @@ class JobCompanyHQFilter(TypedDict, total=False):
 
     city: KeywordFilter
     state: KeywordFilter
-    country_code: KeywordFilter  # Two-letter ISO 3166-1 codes, any case; ``UK`` reads as ``GB``.
+    # Two-letter ISO 3166-1 codes, any case; ``UK`` reads as ``GB``. Up to 150 codes per list.
+    country_code: KeywordFilter
 
 
 class JobCompanyFilter(TypedDict, total=False):
