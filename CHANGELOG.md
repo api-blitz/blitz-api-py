@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.1](https://github.com/api-blitz/blitz-api-py/compare/v5.1.0...v5.1.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* document the 150 country code limit and the double-quote phrase match ([#56](https://github.com/api-blitz/blitz-api-py/issues/56)) ([5ce8bf7](https://github.com/api-blitz/blitz-api-py/commit/5ce8bf72cd90ffea420163d9e8438e3887439a94))
+
 ## [5.1.0](https://github.com/api-blitz/blitz-api-py/compare/v5.0.0...v5.1.0) (2026-12-16)
 
 
